@@ -120,7 +120,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: bsolodkyi/barbershop-portfolio
-          ref: 7bbeb53f2697f873dcc2cedcc7acf6ea47fa55b4
+          ref: f75e4114ece28017a4b2e96e6f613156e3024d09
           path: application
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
