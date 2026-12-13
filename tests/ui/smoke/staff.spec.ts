@@ -9,7 +9,8 @@ test.describe('Staff UI', { tag: ['@ui', '@smoke'] }, () => {
     await test.step('Sign in with the synthetic administrator', () =>
       staffPage.login('ADMIN'));
     for (const check of staffPages) {
-      await test.step(`Verify ${check[0]}`, () => site.expectPage(check));
+      await test.step(`Verify the staff page controls (${check[0]})`, () =>
+        site.expectPage(check));
     }
   });
 

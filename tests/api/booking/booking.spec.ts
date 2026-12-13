@@ -8,7 +8,7 @@ test.describe('Booking API', { tag: ['@api'] }, () => {
     const startsAt =
       await test.step('Find the first free slot for the barber', () =>
         bookingApiFlow.firstAvailableStart());
-    await test.step(`Only one simultaneous reservation at ${startsAt} succeeds`, () =>
+    await test.step(`Only one simultaneous reservation succeeds (slot: ${startsAt})`, () =>
       bookingApiFlow.expectOneReservationWins(startsAt));
     await test.step('The reserved slot disappears from availability', () =>
       bookingApiFlow.expectUnavailable(startsAt));

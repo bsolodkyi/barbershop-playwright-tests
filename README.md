@@ -83,7 +83,7 @@ Use `TEST_TAG=ui npm test` locally to run by tag.
 
 ## Test catalog
 
-The [test catalog](https://bsolodkyi.github.io/barbershop-playwright-tests/) lists collected tests, tags, profiles, and source files. It rebuilds on every push to `main`, including merges. The repository's Pages source is **GitHub Actions**.
+The [test catalog](https://bsolodkyi.github.io/barbershop-playwright-tests/) lists collected tests, declared Playwright steps, tags, profiles, and source files on one page. Steps are read from the specs during collection, so the catalog can be generated without running the tests. It rebuilds on every push to `main`, including merges. The repository's Pages source is **GitHub Actions**.
 
 To preview locally, generate the inventory and serve the folder over HTTP, then open `http://localhost:8000`.
 
