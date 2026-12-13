@@ -6,8 +6,18 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      tag:
+        description: Test tag
+        type: choice
+        options: [all, ui, api, smoke]
+        default: all
+      target:
+        description: Test environment
+        type: choice
+        options: [isolated, preview]
+        default: isolated
       browser_setup:
-        description: Browser setup for the preview smoke job
+        description: Playwright browser setup
         type: choice
         options: [install, image]
         default: install
@@ -20,6 +30,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Validate preview selection
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'preview' && inputs.tag == 'api'
+        run: |
+          echo "::error::Select the isolated environment to run API tests."
+          exit 1
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
@@ -33,7 +48,7 @@ jobs:
 
   preview-smoke:
     name: Browser smoke against Cloudflare preview
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.target == 'preview')
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -72,3 +87,95 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  isolated:
+    name: Tagged tests against disposable PostgreSQL
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'isolated'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: barbershop_e2e
+          POSTGRES_USER: barbershop_e2e
+          POSTGRES_PASSWORD: ci-e2e-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U barbershop_e2e -d barbershop_e2e"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      E2E_BASE_URL: http://localhost:3100
+      TEST_TAG: ${{ inputs.tag }}
+      PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Checkout the public application snapshot
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: bsolodkyi/barbershop-portfolio
+          ref: 7bbeb53f2697f873dcc2cedcc7acf6ea47fa55b4
+          path: application
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            application/package-lock.json
+      - name: Install application dependencies
+        working-directory: application
+        run: npm ci
+      - name: Migrate and seed the disposable database
+        working-directory: application
+        env:
+          DATABASE_URL: postgresql://barbershop_e2e:ci-e2e-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/barbershop_e2e
+        run: |
+          node scripts/prepare-e2e.mjs "$GITHUB_ENV"
+          printf 'DATABASE_URL=%s\n' "$DATABASE_URL" >> "$GITHUB_ENV"
+      - name: Build and start the application
+        working-directory: application
+        run: |
+          npm run build
+          npm start -- --port 3100 > "$RUNNER_TEMP/barbershop-server.log" 2>&1 &
+          curl --fail --silent --show-error --retry 12 --retry-all-errors \
+            --retry-delay 1 --max-time 10 "$E2E_BASE_URL/booking" --output /dev/null
+      - name: Install Playwright dependencies
+        run: npm ci
+      - name: Install browsers
+        if: inputs.tag != 'api' && inputs.browser_setup == 'install'
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run Playwright Test
+        if: inputs.browser_setup == 'install'
+        run: npm test
+      - name: Run Playwright Test in Docker
+        if: inputs.browser_setup == 'image'
+        run: |
+          expected="mcr.microsoft.com/playwright:v$(node -p 'require("@playwright/test/package.json").version')-noble"
+          if [[ "${PLAYWRIGHT_IMAGE%@*}" != "$expected" ]]; then
+            echo "::error::Match the Playwright image version to the TypeScript suite."
+            exit 1
+          fi
+          docker run --rm --init --network host --ipc host \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --env CI \
+            --env TEST_TAG --env E2E_BASE_URL \
+            --env BOOKING_DEMO_ADMIN_EMAIL --env BOOKING_DEMO_ADMIN_PASSWORD \
+            --env BOOKING_DEMO_BARBER_EMAIL --env BOOKING_DEMO_BARBER_PASSWORD \
+            --volume "$PWD:/suite" --workdir /suite "$PLAYWRIGHT_IMAGE" npm test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: '!cancelled()'
+        with:
+          name: isolated-test-reports
+          path: |
+            playwright-report
+            test-results
+            ${{ runner.temp }}/barbershop-server.log
+          retention-days: 7
+          if-no-files-found: ignore
