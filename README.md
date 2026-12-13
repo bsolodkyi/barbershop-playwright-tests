@@ -74,3 +74,20 @@ For API coverage without browser binaries, run `npm test -- --project=api` after
 On a fresh Linux machine, add `--with-deps` to the browser install command. For a targeted run against a fresh database, use `npm test -- --project=webkit-393 --grep Q01-01`.
 
 Open the HTML report with `npm run report`. JUnit XML is saved to `test-results/junit.xml`. Failed browser tests retain traces and screenshots. Open a trace with `npx playwright show-trace path/to/trace.zip`.
+
+## Run by tag in GitHub Actions
+
+Open **Actions → Booking end-to-end → Run workflow** in the application repository and choose `suite: TypeScript` and `tag: all`, `ui`, `api`, or `smoke`. This workflow runs the selected tests against a disposable PostgreSQL instance.
+
+Use `TEST_TAG=ui npm test` locally to run by tag.
+
+## Test catalog
+
+The [test catalog](https://bsolodkyi.github.io/barbershop-playwright-tests/) lists collected tests, tags, profiles, and source files. It rebuilds on every push to `main`, including merges. The repository's Pages source is **GitHub Actions**.
+
+To preview locally, generate the inventory and serve the folder over HTTP, then open `http://localhost:8000`.
+
+```sh
+npm run catalog:generate
+python3 -m http.server 8000 --directory docs/test-catalog
+```
