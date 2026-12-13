@@ -6,6 +6,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "catalog:generate": "node docs/test-catalog/generate-catalog.mjs",
     "test": "playwright test",
     "check": "tsc --noEmit && eslint . --max-warnings=0 && prettier --check .",
     "report": "playwright show-report",

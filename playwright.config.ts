@@ -3,7 +3,13 @@ import { defineConfig, devices } from '@playwright/test';
 import { previewMode, targetUrl } from '@/config/env';
 import { uiProjects } from '@/config/ui/projects';
 
+const tag = process.env.TEST_TAG ?? 'all';
+if (!['all', 'api', 'ui', 'smoke'].includes(tag)) {
+  throw new Error('TEST_TAG must be all, api, ui, or smoke.');
+}
+
 export default defineConfig({
+  ...(tag === 'all' ? {} : { grep: new RegExp(`(?:^|\\s)@${tag}(?=\\s|$)`) }),
   testDir: './tests',
   forbidOnly: Boolean(process.env.CI),
   fullyParallel: true,
