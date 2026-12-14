@@ -8,6 +8,8 @@ Explore the application on Cloudflare preview. [Public website](https://cabinet7
 
 [Browse the test catalog](https://bsolodkyi.github.io/barbershop-playwright-tests/) to see the scenarios and their steps.
 
+For project context, coding rules, and development workflows for Codex and Claude Code, see the [AI agent guide](docs/ai-agents/README.md).
+
 ## Start with the code
 
 - [Booking UI specs](tests/ui/booking/appointment.spec.ts) and [booking API specs](tests/api/booking/booking.spec.ts) read as named business steps with Playwright's `test.step`.
