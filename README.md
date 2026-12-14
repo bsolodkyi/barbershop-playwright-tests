@@ -6,6 +6,8 @@ A QA automation portfolio covering public appointment booking and staff workflow
 
 Explore the application on Cloudflare preview. [Public website](https://cabinet74-preview.barbershop-project.workers.dev/) · [Admin login](https://cabinet74-preview.barbershop-project.workers.dev/admin/login)
 
+[Browse the test catalog](https://bsolodkyi.github.io/barbershop-playwright-tests/) to see the scenarios and their steps.
+
 ## Start with the code
 
 - [Booking UI specs](tests/ui/booking/appointment.spec.ts) and [booking API specs](tests/api/booking/booking.spec.ts) read as named business steps with Playwright's `test.step`.
